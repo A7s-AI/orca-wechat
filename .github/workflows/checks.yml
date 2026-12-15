@@ -1,0 +1,51 @@
+name: Verify plugin
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck:core
+      - run: pnpm test
+      - name: Verify bundled encoder and archive
+        run: |
+          pnpm build
+          git diff --exit-code -- src/matrix.js
+          unzip -q out/wechat.zip -d "$RUNNER_TEMP/package"
+          diff -r out/wechat "$RUNNER_TEMP/package/wechat"
+      - name: Obtain the version-matched Orca CLI
+        run: |
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/orca.deb" https://github.com/stablyai/orca/releases/download/v1.4.310/orca-ide_1.4.310_amd64.deb
+          echo "15bb08cd96d0833697d865d4ed02ca0d1165d0fd393bda7b31c3034d9994071f  $RUNNER_TEMP/orca.deb" | sha256sum --check -
+          dpkg-deb -x "$RUNNER_TEMP/orca.deb" "$RUNNER_TEMP/desktop"
+          cli=$(find "$RUNNER_TEMP/desktop" -type f \( -path '*/resources/bin/orca' -o -path '*/resources/bin/orca-ide' \) -print -quit)
+          test -x "$cli"
+          echo "PLUGIN_CLI=$cli" >> "$GITHUB_ENV"
+      - name: Typecheck and run offline Orca tests
+        run: |
+          "$PLUGIN_CLI" plugin types . --json
+          pnpm typecheck
+          "$PLUGIN_CLI" plugin test . --json
+          "$PLUGIN_CLI" plugin check . --json > "$RUNNER_TEMP/check.json"
+          jq -e '(.result.panels | length == 6) and all(.result.panels[]; (.issues == [] and .warnings == [] and (.summary | join(" ") | contains("Action unavailable") | not)))' "$RUNNER_TEMP/check.json"
+          "$PLUGIN_CLI" plugin validate out/wechat --json
+          "$PLUGIN_CLI" plugin inspect out/wechat --json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wechat
+          path: out/wechat/
+          if-no-files-found: error
