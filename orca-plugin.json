@@ -1,0 +1,42 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "wechat",
+  "name": "WeChat for Orca",
+  "version": "0.1.0",
+  "description": "Follow Orca Bot tasks from a personal WeChat chat. Independently maintained by the community.",
+  "author": { "name": "A7s-AI", "url": "https://github.com/A7s-AI" },
+  "repository": "https://github.com/A7s-AI/orca-wechat",
+  "license": "MIT",
+  "engines": { "orca": ">=1.4.310" },
+  "main": "src/worker.ts",
+  "capabilities": [{ "kind": "secrets:own" }],
+  "contributes": {
+    "panels": [
+      {
+        "id": "panel",
+        "title": "微信 · WeChat",
+        "ui": "components",
+        "entry": "src/panel.tsx",
+        "icon": {
+          "path": "M20 12V7a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v7a4 4 0 0 0 4 4v3l5-3 M7 8h9 M7 12h4 M14 16l3 3 5-6"
+        }
+      },
+      {
+        "id": "transfer",
+        "title": "配对与文件 · Pair & Files",
+        "ui": "html",
+        "entry": "src/frame.ts",
+        "icon": "link"
+      }
+    ],
+    "statusBarItems": [
+      { "id": "connection", "text": "WeChat", "icon": "link", "tooltip": "WeChat for Orca" }
+    ]
+  },
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "WeChat for Orca · Follow an Orca task by its number in WeChat."
+  }
+}
